@@ -251,32 +251,42 @@ async function editarPerfil(){
   carregarPerfil();
 }
 
+async function iniciar(){async function sair(){
+  await db.auth.signOut();
+  location.reload();
+}
+
 async function iniciar(){
-  const u=(await db.auth.getUser()).data.user;
-  const login=document.getElementById("loginBox");
+  const resultado = await db.auth.getUser();
+  const u = resultado.data.user;
+  const login = document.getElementById("loginBox");
+  const app = document.getElementById("app");
+  const menu = document.querySelector("nav");
 
   if(!u){
-    document.getElementById("app").style.display="none";
-    document.querySelector("nav").style.display="none";
-    mostrarLogin();
+    if(app) app.style.display = "none";
+    if(menu) menu.style.display = "none";
+
+    if(!login){
+      mostrarLogin();
+    }
     return;
   }
 
-  if(login) login.remove();
+  if(login){
+    login.remove();
+  }
 
-  document.getElementById("app").style.display="block";
-  document.querySelector("nav").style.display="flex";
+  if(app) app.style.display = "block";
+  if(menu) menu.style.display = "flex";
+
   abrir("inicio");
 }
 
-  const antigo=$("loginBox");
-  if(antigo)antigo.remove();
-  $("app").style.display="block";
-  document.querySelector("nav").style.display="flex";
-  abrir("inicio");
-}
+db.auth.onAuthStateChange(function(){
+  iniciar();
+});
 
-db.auth.onAuthStateChange(()=>iniciar());
 iniciar();
 </script>
 </body>
