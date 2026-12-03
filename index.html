@@ -4,7 +4,7 @@ body{margin:0;background:#180d25;color:white;font:16px Arial}header{padding:20px
 <section id="login" class="box"><h2>Entrar no Prosa</h2><input id="email" placeholder="Seu e-mail"><input id="pass" type="password" placeholder="Sua senha"><input id="name" placeholder="Nome de usuário para cadastro"><button onclick="entrar()">Entrar</button><button onclick="cadastrar()">Criar conta</button><p id="msg"></p></section>
 <section id="app" class="hide"><button onclick="sair()">Sair</button><div class="box"><textarea id="texto" placeholder="O que você quer compartilhar?"></textarea><button onclick="publicar()">Publicar</button></div><div id="feed"></div></section></main>
 <script>
-const db=supabase.createClient("https://ruizrnydywnqyqjemona.supabase.co","COLE_SUA_CHAVE_PUBLICA");
+const db=supabase.createClient("https://ruizrnydywnqyqjemona.supabase.co","sb_publishable_81Hi9tnUO1-BRMOTY5AN-A_BDa16I5g");
 const $=id=>document.getElementById(id), esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function entrar(){let{error}=await db.auth.signInWithPassword({email:$("email").value,password:$("pass").value});$("msg").textContent=error?.message||""}
 async function cadastrar(){let email=$("email").value,password=$("pass").value,name=$("name").value||"usuário";let r=await db.auth.signUp({email,password});if(r.error)return $("msg").textContent=r.error.message;if(r.data.user)await db.from("profiles").insert({id:r.data.user.id,username:name});$("msg").textContent="Conta criada. Verifique seu e-mail se for solicitado."}
