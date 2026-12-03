@@ -1,106 +1,126 @@
 <!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Prosa</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#180d25;color:#fff;font:16px Arial}
-header{padding:20px;text-align:center;font-size:28px;font-weight:bold;background:linear-gradient(90deg,#7026ad,#ed438f)}
-main{max-width:650px;margin:auto;padding:18px 14px 80px}.card{background:#2b173b;border-radius:16px;padding:16px;margin:14px 0}
-input,textarea{width:100%;padding:12px;margin:6px 0;border:0;border-radius:10px;background:#160c21;color:#fff}
-button{border:0;border-radius:20px;padding:11px 16px;margin:5px;background:linear-gradient(90deg,#762abd,#e63f8c);color:#fff;cursor:pointer}
-.link{background:none;text-decoration:underline}.hide{display:none}
-nav{position:fixed;bottom:0;left:0;right:0;background:#251332;display:flex;justify-content:space-around;padding:8px}
-nav button{background:none;font-size:12px;margin:0}
-</style>
-</head>
-<body>
-<header>💬 Prosa</header>
-<main>
-<section id="auth" class="card">
-<h2 id="titulo">Entrar</h2>
-<input id="usuario" placeholder="Nome de usuário">
-<input id="email" type="email" placeholder="E-mail" class="hide">
-<input id="senha" type="password" placeholder="Senha">
-<input id="confirmar" type="password" placeholder="Confirmar senha" class="hide">
-<button id="principal" onclick="entrar()">Entrar</button>
-<button class="link" onclick="cadastro()">Criar conta</button>
-<button class="link" onclick="recuperar()">Esqueci minha senha</button>
-<p id="aviso"></p>
-</section>
-
-<section id="app" class="hide">
-<div id="inicio">
-<h2>Início</h2>
-<div id="feed"></div>
-</div>
-<div id="criar" class="hide">
-<h2>Criar publicação</h2>
-<textarea id="texto" rows="4" placeholder="O que você quer compartilhar?"></textarea>
-<button onclick="publicar()">Publicar</button>
-</div>
-<div id="perfil" class="hide">
-<h2>Meu perfil</h2><div class="card" id="dados"></div>
-</div>
-</section>
-</main>
-<nav id="menu" class="hide">
-<button onclick="tela('inicio')">🏠<br>Início</button>
-<button onclick="tela('criar')">➕<br>Criar</button>
-<button onclick="tela('perfil')">👤<br>Perfil</button>
-<button onclick="sair()">🚪<br>Sair</button>
-</nav>
+<html><head><meta charset="utf-8">
+<style>body{margin:0;overflow:hidden}#hud{position:fixed;top:10px;left:10px;color:#fff;font:16px Arial}#mira{position:fixed;top:50%;left:50%;color:#fff;transform:translate(-50%,-50%)}</style></head>
+<body><div id="hud"></div><div id="mira">+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script>
-const db=supabase.createClient("https://ruizrnydywnqyqjemona.supabase.co","sb_publishable_81Hi9tnUO1-BRMOTY5AN-A_BDa16I5g");
-const $=id=>document.getElementById(id);
-function msg(t){$("aviso").textContent=t}
-function cadastro(){
- $("titulo").textContent="Criar conta";$("email").classList.remove("hide");
- $("confirmar").classList.remove("hide");$("principal").textContent="Cadastrar";
- $("principal").onclick=cadastrar;
+const cena=new THREE.Scene();
+cena.background=new THREE.Color(0x87ceeb);
+const cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.1,100);
+const r=new THREE.WebGLRenderer();
+r.setSize(innerWidth,innerHeight);document.body.appendChild(r.domElement);
+cena.add(new THREE.AmbientLight(0xffffff,0.7));
+const sol=new THREE.DirectionalLight(0xffffff,0.6);
+sol.position.set(5,10,3);cena.add(sol);
+
+function textura(b,n){
+ const c=document.createElement("canvas");c.width=c.height=16;
+ const x=c.getContext("2d");
+ for(let i=0;i<16;i++)for(let j=0;j<16;j++){
+  const v=Math.random()*n-n/2;
+  x.fillStyle=`rgb(${b[0]+v},${b[1]+v},${b[2]+v})`;
+  x.fillRect(i,j,1,1);
+ }
+ const t=new THREE.CanvasTexture(c);
+ t.magFilter=THREE.NearestFilter;return t;
 }
-async function emailNome(n){
- const r=await db.rpc("email_by_username",{p_username:n});
- return r.data;
+const tipos={grama:textura([90,160,60],40),terra:textura([130,90,50],40),pedra:textura([120,120,120],50)};
+const forma=new THREE.BoxGeometry(1,1,1);
+const blocos=new Map();
+function criar(x,y,z,tipo){
+ const m=new THREE.Mesh(forma,new THREE.MeshLambertMaterial({map:tipos[tipo]}));
+ m.position.set(x,y,z);m.tipo=tipo;cena.add(m);
+ blocos.set(x+","+y+","+z,m);
 }
-async function entrar(){
- const e=await emailNome($("usuario").value.trim());
- if(!e)return msg("Usuário não encontrado.");
- const r=await db.auth.signInWithPassword({email:e,password:$("senha").value});
- if(r.error)msg(r.error.message);else iniciar();
+for(let x=-10;x<10;x++)for(let z=-10;z<10;z++){
+ const h=2+Math.round(Math.sin(x/3)+Math.cos(z/4));
+ for(let y=0;y<=h;y++)criar(x,y,z,y==h?"grama":y>h-2?"terra":"pedra");
 }
-async function cadastrar(){
- if($("senha").value!==$("confirmar").value)return msg("As senhas não conferem.");
- const r=await db.auth.signUp({email:$("email").value,password:$("senha").value});
- if(r.error)return msg(r.error.message);
- await db.from("profiles").insert({id:r.data.user.id,username:$("usuario").value.trim()});
- msg("Conta criada. Confira seu e-mail.");
+const tec={};
+onkeydown=e=>tec[e.code]=1;
+onkeyup=e=>tec[e.code]=0;
+r.domElement.onclick=()=>r.domElement.requestPointerLock();
+let yaw=0,pitch=0;
+onmousemove=e=>{
+ if(document.pointerLockElement){
+  yaw-=e.movementX*0.002;
+  pitch=Math.max(-1.5,Math.min(1.5,pitch-e.movementY*0.002));
+ }
+};
+const j={x:0,y:8,z:0,vy:0,chao:false};
+function solido(x,y,z){
+ return blocos.has(Math.round(x)+","+Math.round(y)+","+Math.round(z));
 }
-async function recuperar(){
- const e=await emailNome($("usuario").value.trim());
- if(!e)return msg("Usuário não encontrado.");
- await db.auth.resetPasswordForEmail(e,{redirectTo:location.href});
- msg("Link enviado para seu e-mail.");
+function bate(x,y,z){
+ return [0.05,1,1.7].some(h=>solido(x,y+h,z));
 }
-async function publicar(){
- const u=(await db.auth.getUser()).data.user,t=$("texto").value.trim();
- if(t){await db.from("posts").insert({user_id:u.id,content:t});$("texto").value="";carregar()}
+function mover(dt){
+ const v=5*dt;
+ const f=(tec.KeyW?1:0)-(tec.KeyS?1:0);
+ const l=(tec.KeyD?1:0)-(tec.KeyA?1:0);
+ const dx=(-Math.sin(yaw)*f+Math.cos(yaw)*l)*v;
+ const dz=(-Math.cos(yaw)*f-Math.sin(yaw)*l)*v;
+ if(!bate(j.x+dx,j.y,j.z))j.x+=dx;
+ if(!bate(j.x,j.y,j.z+dz))j.z+=dz;
+ j.vy-=20*dt;
+ if(tec.Space&&j.chao)j.vy=8;
+ const ny=j.y+j.vy*dt;
+ if(bate(j.x,ny,j.z)){
+  j.chao=j.vy<0;
+  j.vy=0;
+ }else{
+  j.y=ny;
+  j.chao=false;
+ }
+ cam.position.set(j.x,j.y+1.6,j.z);
+ cam.rotation.set(pitch,yaw,0,"YXZ");
 }
-async function carregar(){
- const r=await db.from("posts").select("content,created_at").order("created_at",{ascending:false});
- $("feed").innerHTML=(r.data||[]).map(p=>`<div class="card"><small>${new Date(p.created_at).toLocaleString("pt-BR")}</small><p>${p.content}</p></div>`).join("")||"<div class=card>Ainda não há publicações.</div>";
+const ray=new THREE.Raycaster(),itens=[],inv={grama:0,terra:0,pedra:0};
+let alvo=null,prog=0,quebrando=false;
+onmousedown=e=>{if(document.pointerLockElement&&e.button==0)quebrando=true};
+onmouseup=()=>{quebrando=false;prog=0;if(alvo){alvo.material.color.set(0xffffff);alvo.scale.set(1,1,1)}};
+function mirar(){
+ ray.setFromCamera({x:0,y:0},cam);
+ const h=ray.intersectObjects([...blocos.values()])[0];
+ return h&&h.distance<6?h.object:null;
 }
-function tela(id){["inicio","criar","perfil"].forEach(x=>$(x).classList.add("hide"));$(id).classList.remove("hide");if(id=="inicio")carregar()}
-async function sair(){await db.auth.signOut();location.reload()}
-async function iniciar(){
- const u=(await db.auth.getUser()).data.user;
- $("auth").classList.toggle("hide",!!u);$("app").classList.toggle("hide",!u);$("menu").classList.toggle("hide",!u);
- if(u){carregar();$("dados").textContent=u.email}
+function quebrar(b){
+ cena.remove(b);
+ blocos.delete(b.position.x+","+b.position.y+","+b.position.z);
+ const it=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,.25),new THREE.MeshLambertMaterial({map:tipos[b.tipo]}));
+ it.position.copy(b.position);it.tipo=b.tipo;it.vy=3;
+ cena.add(it);itens.push(it);
 }
-db.auth.onAuthStateChange(iniciar);iniciar();
-</script>
-</body>
-</html>
+let t0=performance.now();
+function loop(){
+ requestAnimationFrame(loop);
+ const t=performance.now(),dt=Math.min((t-t0)/1000,.05);t0=t;
+ mover(dt);cam.updateMatrixWorld();
+ const b=mirar();
+ if(b!==alvo){
+  if(alvo){alvo.material.color.set(0xffffff);alvo.scale.set(1,1,1)}
+  alvo=b;prog=0;
+ }
+ if(quebrando&&alvo){
+  prog+=dt/0.8;
+  const s=1-prog*.2;
+  alvo.material.color.setScalar(1-prog*.6);
+  alvo.scale.set(s,s,s);
+  if(prog>=1){quebrar(alvo);alvo=null;prog=0}
+ }
+ for(let i=itens.length-1;i>=0;i--){
+  const it=itens[i];it.rotation.y+=dt*2;
+  if(!solido(it.position.x,it.position.y-.2,it.position.z)){
+   it.vy-=15*dt;it.position.y+=it.vy*dt;
+  }else it.vy=0;
+  const dx=j.x-it.position.x,dy=j.y+1-it.position.y,dz=j.z-it.position.z;
+  const d=Math.hypot(dx,dy,dz);
+  if(d<2){it.position.x+=dx*dt*4;it.position.y+=dy*dt*4;it.position.z+=dz*dt*4}
+  if(d<.8){inv[it.tipo]++;cena.remove(it);itens.splice(i,1)}
+ }
+ hud.innerHTML="Grama: "+inv.grama+" | Terra: "+inv.terra+" | Pedra: "+inv.pedra;
+ r.render(cena,cam);
+}
+loop();
+</script></body></html>
 
