@@ -1,1 +1,51 @@
-ola
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prosa</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#160d22;color:#fff;font-family:Arial,sans-serif}
+header{padding:18px;text-align:center;background:linear-gradient(90deg,#6925a8,#e83e8c);font-size:28px;font-weight:bold}
+nav{position:fixed;bottom:0;left:0;right:0;background:#21102f;display:flex;justify-content:space-around;padding:14px}
+nav button{background:none;border:0;color:#fff;font-size:14px}main{max-width:600px;margin:auto;padding:18px 14px 80px}
+.card{background:#271438;border-radius:18px;padding:16px;margin:15px 0;box-shadow:0 4px 12px #0005}
+.user{font-weight:bold;color:#ff9ac7}.photo{width:100%;border-radius:14px;margin-top:12px}
+button.action,.publish{border:0;border-radius:20px;padding:10px 16px;color:#fff;background:linear-gradient(90deg,#7b2cbf,#e83e8c);cursor:pointer}
+textarea{width:100%;background:#160d22;color:white;border:1px solid #8d42bd;border-radius:12px;padding:12px;resize:none}
+h2{margin-top:8px}
+</style>
+</head>
+<body>
+<header>💬 Prosa</header>
+<main>
+<h2>Seu feed</h2>
+<div class="card">
+<div class="user">👤 Ana Souza</div>
+<p>Bem-vindos ao Prosa! Compartilhe momentos, ideias e histórias. 💜</p>
+<button class="action" onclick="like(this)">♡ Curtir</button>
+<span>　💬 3 comentários</span>
+</div>
+<div class="card">
+<div class="user">👤 Lucas Lima</div>
+<img class="photo" src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800" alt="Publicação">
+<p>Meu novo vídeo curto já está disponível! 🎥</p>
+<button class="action" onclick="like(this)">♡ Curtir</button>
+</div>
+<div class="card">
+<h3>✍️ Criar publicação</h3>
+<textarea id="texto" rows="3" placeholder="O que você quer compartilhar?"></textarea><br><br>
+<button class="publish" onclick="postar()">Publicar</button>
+</div>
+</main>
+<nav>
+<button>🏠<br>Início</button><button>🎬<br>Vídeos</button>
+<button>➕<br>Criar</button><button>💬<br>Mensagens</button><button>👤<br>Perfil</button>
+</nav>
+<script>
+function like(b){b.textContent=b.textContent.includes('♡')?'♥ Curtido':'♡ Curtir'}
+function postar(){let t=document.getElementById('texto'),v=t.value.trim();if(!v)return alert('Escreva algo primeiro!');let c=document.createElement('div');c.className='card';c.innerHTML='<div class="user">👤 Você</div><p>'+v.replace(/</g,'&lt;')+'</p><button class="action" onclick="like(this)">♡ Curtir</button>';document.querySelector('main').prepend(c);t.value=''}
+</script>
+</body>
+</html>
