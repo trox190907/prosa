@@ -6,164 +6,174 @@
 <title>Prosa</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#170d22;color:#fff;font:16px Arial}
-header{padding:18px;text-align:center;font-size:28px;font-weight:bold;background:linear-gradient(90deg,#7026ad,#ed438f)}
-main{max-width:600px;margin:auto;padding:16px 14px 85px}.box,.post{background:#2b173b;padding:16px;margin:14px 0;border-radius:16px}
+*{box-sizing:border-box}body{margin:0;background:#180d25;color:#fff;font:16px Arial}
+header{padding:20px;text-align:center;font-size:28px;font-weight:bold;background:linear-gradient(90deg,#7026ad,#ed438f)}
+main{max-width:600px;margin:auto;padding:18px 14px 90px}
+.box,.post{background:#2b173b;padding:18px;margin:14px 0;border-radius:16px}
 input,textarea{width:100%;padding:12px;margin:6px 0;border:0;border-radius:10px;background:#160c21;color:#fff}
-button{border:0;border-radius:20px;padding:10px 15px;margin:5px;background:linear-gradient(90deg,#762abd,#e63f8c);color:#fff}
+button{border:0;border-radius:20px;padding:11px 16px;margin:5px;background:linear-gradient(90deg,#762abd,#e63f8c);color:#fff;cursor:pointer}
+.link{background:none;text-decoration:underline;padding:5px}.hide{display:none}
 nav{position:fixed;bottom:0;left:0;right:0;background:#251332;display:flex;justify-content:space-around;padding:8px}
-nav button{background:none;font-size:12px;margin:0}.hide{display:none}.muted{color:#d9afd5;font-size:13px}
+nav button{background:none;font-size:12px;margin:0}
 </style>
 </head>
 <body>
 <header>💬 Prosa</header>
-
 <main>
+
 <section id="login" class="box">
-<h2>Entrar no Prosa</h2>
-<input id="email" type="email" placeholder="Seu e-mail">
-<input id="pass" type="password" placeholder="Sua senha">
-<input id="name" placeholder="Nome de usuário para cadastro">
+<h2>Entrar</h2>
+<input id="loginUser" placeholder="Nome de usuário">
+<input id="loginPass" type="password" placeholder="Senha">
 <button onclick="entrar()">Entrar</button>
-<button onclick="cadastrar()">Criar conta</button>
-<button onclick="recuperar()">Esqueci minha senha</button>
-<p id="msg"></p>
+<button class="link" onclick="mostrar('cadastro')">Criar conta</button>
+<button class="link" onclick="mostrar('recuperar')">Esqueci minha senha</button>
+<p id="loginMsg"></p>
+</section>
+
+<section id="cadastro" class="box hide">
+<h2>Criar conta</h2>
+<input id="cadUser" placeholder="Nome de usuário">
+<input id="cadEmail" type="email" placeholder="E-mail">
+<input id="cadPass" type="password" placeholder="Senha">
+<input id="cadConfirm" type="password" placeholder="Confirmar senha">
+<button onclick="cadastrar()">Cadastrar</button>
+<button class="link" onclick="mostrar('login')">Voltar para entrar</button>
+<p id="cadMsg"></p>
+</section>
+
+<section id="recuperar" class="box hide">
+<h2>Recuperar senha</h2>
+<input id="recUser" placeholder="Nome de usuário">
+<input id="recEmail" type="email" placeholder="E-mail cadastrado">
+<button onclick="recuperar()">Enviar recuperação</button>
+<button class="link" onclick="mostrar('login')">Voltar para entrar</button>
+<p id="recMsg"></p>
 </section>
 
 <section id="app" class="hide">
-<div id="inicio" class="tela">
 <h2>Início</h2>
+<div class="box"><textarea id="texto" placeholder="O que você quer compartilhar?"></textarea><button onclick="publicar()">Publicar</button></div>
 <div id="feed"></div>
-</div>
-
-<div id="videos" class="tela hide">
-<h2>🎬 Vídeos curtos</h2>
-<div class="box">A área de vídeos será adicionada nesta versão.</div>
-</div>
-
-<div id="criar" class="tela hide">
-<h2>✍️ Criar publicação</h2>
-<textarea id="texto" rows="4" placeholder="O que você quer compartilhar?"></textarea>
-<button onclick="publicar()">Publicar</button>
-</div>
-
-<div id="mensagens" class="tela hide">
-<h2>💬 Mensagens</h2>
-<div class="box">As mensagens serão adicionadas nesta versão.</div>
-</div>
-
-<div id="perfil" class="tela hide">
-<h2>👤 Meu perfil</h2>
-<div id="dadosPerfil" class="box"></div>
-<button onclick="sair()">Sair</button>
-</div>
 </section>
 </main>
-
-<nav id="menu" class="hide">
-<button onclick="abrir('inicio')">🏠<br>Início</button>
-<button onclick="abrir('videos')">🎬<br>Vídeos</button>
-<button onclick="abrir('criar')">➕<br>Criar</button>
-<button onclick="abrir('mensagens')">💬<br>Mensagens</button>
-<button onclick="abrir('perfil')">👤<br>Perfil</button>
-</nav>
+<nav id="menu" class="hide"><button>🏠<br>Início</button><button>🎬<br>Vídeos</button><button>💬<br>Mensagens</button><button onclick="sair()">🚪<br>Sair</button></nav>
 <script>
 const db=supabase.createClient(
 "https://ruizrnydywnqyqjemona.supabase.co",
-"sb_publishable_81Hi9tnUO1-BRMOTY5AN-A_BDa16I5g
-"
+"sb_publishable_81Hi9tnUO1-BRMOTY5AN-A_BDa16I5g"
 );
-
 const $=id=>document.getElementById(id);
-const escapar=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function mostrar(id){
+  ["login","cadastro","recuperar"].forEach(x=>$(x).classList.add("hide"));
+  $(id).classList.remove("hide");
+}
+
+async function emailDoNome(nome){
+  const r=await db.rpc("email_by_username",{p_username:nome});
+  return r.data;
+}
 
 async function entrar(){
- const r=await db.auth.signInWithPassword({
-  email:$("email").value,password:$("pass").value
- });
- $("msg").textContent=r.error?r.error.message:"";
- if(!r.error) iniciar();
+  const email=await emailDoNome($("loginUser").value.trim());
+  if(!email){
+    $("loginMsg").textContent="Usuário não encontrado.";
+    return;
+  }
+  const r=await db.auth.signInWithPassword({
+    email:email,
+    password:$("loginPass").value
+  });
+  $("loginMsg").textContent=r.error?r.error.message:"";
+  if(!r.error) iniciar();
 }
 
 async function cadastrar(){
- const email=$("email").value, password=$("pass").value;
- const nome=$("name").value.trim()||"usuário";
- const r=await db.auth.signUp({email,password});
- if(r.error){$("msg").textContent=r.error.message;return}
- if(r.data.user) await db.from("profiles").insert({
-  id:r.data.user.id,username:nome
- });
- $("msg").textContent="Conta criada. Verifique seu e-mail.";
+  const nome=$("cadUser").value.trim();
+  const email=$("cadEmail").value.trim();
+  const senha=$("cadPass").value;
+  const confirmacao=$("cadConfirm").value;
+
+  if(!nome||!email||!senha){
+    $("cadMsg").textContent="Preencha todos os campos.";
+    return;
+  }
+  if(senha!==confirmacao){
+    $("cadMsg").textContent="As senhas não são iguais.";
+    return;
+  }
+
+  const existente=await emailDoNome(nome);
+  if(existente){
+    $("cadMsg").textContent="Esse nome de usuário já está sendo usado.";
+    return;
+  }
+
+  const r=await db.auth.signUp({email:email,password:senha});
+  if(r.error){
+    $("cadMsg").textContent=r.error.message;
+    return;
+  }
+
+  if(r.data.user){
+    await db.from("profiles").insert({
+      id:r.data.user.id,
+      username:nome
+    });
+  }
+  $("cadMsg").textContent="Cadastro criado. Verifique seu e-mail.";
 }
 
 async function recuperar(){
- const email=$("email").value.trim();
- if(!email){$("msg").textContent="Digite seu e-mail primeiro.";return}
- const r=await db.auth.resetPasswordForEmail(email,{
-  redirectTo:location.href
- });
- $("msg").textContent=r.error?r.error.message:"Confira seu e-mail para redefinir a senha.";
-}
+  const nome=$("recUser").value.trim();
+  const emailDigitado=$("recEmail").value.trim().toLowerCase();
+  const email=await emailDoNome(nome);
 
-async function sair(){await db.auth.signOut();iniciar()}
+  if(!email||email.toLowerCase()!==emailDigitado){
+    $("recMsg").textContent="Usuário ou e-mail não conferem.";
+    return;
+  }
 
-function abrir(id){
- document.querySelectorAll(".tela").forEach(x=>x.classList.add("hide"));
- $(id).classList.remove("hide");
- if(id==="inicio")carregar();
- if(id==="perfil")perfil();
+  const r=await db.auth.resetPasswordForEmail(email,{
+    redirectTo:location.href
+  });
+  $("recMsg").textContent=r.error?
+    r.error.message:
+    "Link enviado. Verifique sua caixa de entrada e o spam.";
 }
 
 async function publicar(){
- const u=(await db.auth.getUser()).data.user;
- const texto=$("texto").value.trim();
- if(!texto)return;
- await db.from("posts").insert({user_id:u.id,content:texto});
- $("texto").value="";abrir("inicio");
-}
-
-async function curtir(id){
- const u=(await db.auth.getUser()).data.user;
- const r=await db.from("likes").select("*").match({post_id:id,user_id:u.id}).maybeSingle();
- if(r.data)await db.from("likes").delete().match({post_id:id,user_id:u.id});
- else await db.from("likes").insert({post_id:id,user_id:u.id});
- carregar();
-}
-
-async function comentar(id){
- const u=(await db.auth.getUser()).data.user;
- const texto=prompt("Escreva seu comentário:");
- if(texto&&texto.trim())await db.from("comments").insert({
-  post_id:id,user_id:u.id,content:texto.trim()
- });
- carregar();
+  const u=(await db.auth.getUser()).data.user;
+  const texto=$("texto").value.trim();
+  if(!texto)return;
+  await db.from("posts").insert({
+    user_id:u.id,
+    content:texto
+  });
+  $("texto").value="";
+  carregar();
 }
 
 async function carregar(){
- const r=await db.from("posts").select("*,likes(user_id),comments(content)")
- .order("created_at",{ascending:false});
- $("feed").innerHTML=(r.data||[]).map(p=>`
- <article class="post">
- <b>👤 Usuário</b><p>${escapar(p.content)}</p>
- <button onclick="curtir('${p.id}')">♥ ${p.likes?.length||0}</button>
- <button onclick="comentar('${p.id}')">💬 ${p.comments?.length||0}</button>
- ${(p.comments||[]).map(c=>`<p class="muted">💬 ${escapar(c.content)}</p>`).join("")}
- </article>`).join("");
+  const r=await db.from("posts").select("*")
+    .order("created_at",{ascending:false});
+  $("feed").innerHTML=(r.data||[]).map(p=>
+    `<article class="post"><p>${p.content}</p></article>`
+  ).join("");
 }
 
-async function perfil(){
- const u=(await db.auth.getUser()).data.user;
- const r=await db.from("profiles").select("username,bio").eq("id",u.id).maybeSingle();
- $("dadosPerfil").innerHTML=`<b>👤 ${escapar(r.data?.username||u.email)}</b>
- <p>${escapar(r.data?.bio||"Ainda sem biografia.")}</p><p>${u.email}</p>`;
+async function sair(){
+  await db.auth.signOut();
+  iniciar();
 }
 
 async function iniciar(){
- const u=(await db.auth.getUser()).data.user;
- $("login").classList.toggle("hide",!!u);
- $("app").classList.toggle("hide",!u);
- $("menu").classList.toggle("hide",!u);
- if(u){abrir("inicio");carregar()}
+  const u=(await db.auth.getUser()).data.user;
+  $("login").classList.toggle("hide",!!u);
+  $("app").classList.toggle("hide",!u);
+  $("menu").classList.toggle("hide",!u);
+  if(u)carregar();
 }
 
 db.auth.onAuthStateChange(()=>iniciar());
@@ -171,4 +181,3 @@ iniciar();
 </script>
 </body>
 </html>
-
