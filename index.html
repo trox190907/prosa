@@ -17,6 +17,10 @@ button{border:0;border-radius:20px;padding:10px 15px;margin:4px;background:linea
 .contadores{display:flex;justify-content:space-around;text-align:center;margin:15px 0}
 nav{position:fixed;bottom:0;left:0;right:0;background:#251332;display:flex;justify-content:space-around;padding:8px}
 nav button{background:none;font-size:12px;margin:0}
+  #app{display:none}
+nav{display:none}
+#loginBox{max-width:600px;margin:25px auto}
+
 </style>
 </head>
 <body>
@@ -66,6 +70,8 @@ nav button{background:none;font-size:12px;margin:0}
 </main>
 
 <nav>
+  <button onclick="sair()">🚪<br>Sair</button>
+
 <button onclick="abrir('inicio')">🏠<br>Início</button>
 <button onclick="abrir('videos')">🎬<br>Vídeos</button>
 <button onclick="abrir('criar')">➕<br>Criar</button>
@@ -86,23 +92,34 @@ const escapar=t=>String(t||"").replace(/[&<>"]/g,c=>({
 async function usuario(){
   return (await db.auth.getUser()).data.user;
 }
+async function sair(){
+  await db.auth.signOut();
+  location.reload();
+}
 
 function mostrarLogin(){
-  const box=document.createElement("section");
-  box.id="loginBox";
-  box.className="card";
-  box.innerHTML=`
-    <h2>Entrar no Prosa</h2>
-    <input id="loginUser" placeholder="Nome de usuário">
-    <input id="loginPass" type="password" placeholder="Senha">
-    <button onclick="entrar()">Entrar</button>
-    <button onclick="cadastrarConta()">Criar conta</button>
-    <button onclick="recuperarConta()">Esqueci minha senha</button>
-    <p id="loginMsg"></p>`;
-  document.querySelector("main").prepend(box);
-  $("app").style.display="none";
+  let antigo=document.getElementById("loginBox");
+
+  if(!antigo){
+    const box=document.createElement("section");
+    box.id="loginBox";
+    box.className="card";
+    box.innerHTML=`
+      <h2>Entrar no Prosa</h2>
+      <input id="loginUser" placeholder="Nome de usuário">
+      <input id="loginPass" type="password" placeholder="Senha">
+      <button onclick="entrar()">Entrar</button>
+      <button onclick="cadastrarConta()">Criar conta</button>
+      <button onclick="recuperarConta()">Esqueci minha senha</button>
+      <p id="loginMsg"></p>
+    `;
+    document.querySelector("header").after(box);
+  }
+
+  document.getElementById("app").style.display="none";
   document.querySelector("nav").style.display="none";
 }
+
 
 async function entrar(){
   const nome=$("loginUser").value.trim();
@@ -235,11 +252,23 @@ async function editarPerfil(){
 }
 
 async function iniciar(){
-  const u=await usuario();
+  const u=(await db.auth.getUser()).data.user;
+  const login=document.getElementById("loginBox");
+
   if(!u){
+    document.getElementById("app").style.display="none";
+    document.querySelector("nav").style.display="none";
     mostrarLogin();
     return;
   }
+
+  if(login) login.remove();
+
+  document.getElementById("app").style.display="block";
+  document.querySelector("nav").style.display="flex";
+  abrir("inicio");
+}
+
   const antigo=$("loginBox");
   if(antigo)antigo.remove();
   $("app").style.display="block";
