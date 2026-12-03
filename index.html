@@ -1,17 +1,174 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Prosa</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>
-body{margin:0;background:#180d25;color:white;font:16px Arial}header{padding:20px;text-align:center;font-size:28px;font-weight:bold;background:linear-gradient(90deg,#7026ad,#ed438f)}main{max-width:600px;margin:auto;padding:18px 14px 40px}.box,.post{background:#2a1639;padding:16px;margin:14px 0;border-radius:16px}input,textarea{width:100%;padding:12px;margin:6px 0;border:0;border-radius:10px;box-sizing:border-box;background:#160c21;color:white}button{border:0;border-radius:20px;padding:10px 15px;margin:5px;background:linear-gradient(90deg,#762abd,#e63f8c);color:white;cursor:pointer}.hide{display:none}.muted{color:#d9afd5;font-size:13px}
-</style></head><body><header>💬 Prosa</header><main>
-<section id="login" class="box"><h2>Entrar no Prosa</h2><input id="email" placeholder="Seu e-mail"><input id="pass" type="password" placeholder="Sua senha"><input id="name" placeholder="Nome de usuário para cadastro"><button onclick="entrar()">Entrar</button><button onclick="cadastrar()">Criar conta</button><p id="msg"></p></section>
-<section id="app" class="hide"><button onclick="sair()">Sair</button><div class="box"><textarea id="texto" placeholder="O que você quer compartilhar?"></textarea><button onclick="publicar()">Publicar</button></div><div id="feed"></div></section></main>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prosa</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#170d22;color:#fff;font:16px Arial}
+header{padding:18px;text-align:center;font-size:28px;font-weight:bold;background:linear-gradient(90deg,#7026ad,#ed438f)}
+main{max-width:600px;margin:auto;padding:16px 14px 85px}.box,.post{background:#2b173b;padding:16px;margin:14px 0;border-radius:16px}
+input,textarea{width:100%;padding:12px;margin:6px 0;border:0;border-radius:10px;background:#160c21;color:#fff}
+button{border:0;border-radius:20px;padding:10px 15px;margin:5px;background:linear-gradient(90deg,#762abd,#e63f8c);color:#fff}
+nav{position:fixed;bottom:0;left:0;right:0;background:#251332;display:flex;justify-content:space-around;padding:8px}
+nav button{background:none;font-size:12px;margin:0}.hide{display:none}.muted{color:#d9afd5;font-size:13px}
+</style>
+</head>
+<body>
+<header>💬 Prosa</header>
+
+<main>
+<section id="login" class="box">
+<h2>Entrar no Prosa</h2>
+<input id="email" type="email" placeholder="Seu e-mail">
+<input id="pass" type="password" placeholder="Sua senha">
+<input id="name" placeholder="Nome de usuário para cadastro">
+<button onclick="entrar()">Entrar</button>
+<button onclick="cadastrar()">Criar conta</button>
+<button onclick="recuperar()">Esqueci minha senha</button>
+<p id="msg"></p>
+</section>
+
+<section id="app" class="hide">
+<div id="inicio" class="tela">
+<h2>Início</h2>
+<div id="feed"></div>
+</div>
+
+<div id="videos" class="tela hide">
+<h2>🎬 Vídeos curtos</h2>
+<div class="box">A área de vídeos será adicionada nesta versão.</div>
+</div>
+
+<div id="criar" class="tela hide">
+<h2>✍️ Criar publicação</h2>
+<textarea id="texto" rows="4" placeholder="O que você quer compartilhar?"></textarea>
+<button onclick="publicar()">Publicar</button>
+</div>
+
+<div id="mensagens" class="tela hide">
+<h2>💬 Mensagens</h2>
+<div class="box">As mensagens serão adicionadas nesta versão.</div>
+</div>
+
+<div id="perfil" class="tela hide">
+<h2>👤 Meu perfil</h2>
+<div id="dadosPerfil" class="box"></div>
+<button onclick="sair()">Sair</button>
+</div>
+</section>
+</main>
+
+<nav id="menu" class="hide">
+<button onclick="abrir('inicio')">🏠<br>Início</button>
+<button onclick="abrir('videos')">🎬<br>Vídeos</button>
+<button onclick="abrir('criar')">➕<br>Criar</button>
+<button onclick="abrir('mensagens')">💬<br>Mensagens</button>
+<button onclick="abrir('perfil')">👤<br>Perfil</button>
+</nav>
 <script>
-const db=supabase.createClient("https://ruizrnydywnqyqjemona.supabase.co","sb_publishable_81Hi9tnUO1-BRMOTY5AN-A_BDa16I5g");
-const $=id=>document.getElementById(id), esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-async function entrar(){let{error}=await db.auth.signInWithPassword({email:$("email").value,password:$("pass").value});$("msg").textContent=error?.message||""}
-async function cadastrar(){let email=$("email").value,password=$("pass").value,name=$("name").value||"usuário";let r=await db.auth.signUp({email,password});if(r.error)return $("msg").textContent=r.error.message;if(r.data.user)await db.from("profiles").insert({id:r.data.user.id,username:name});$("msg").textContent="Conta criada. Verifique seu e-mail se for solicitado."}
-async function sair(){await db.auth.signOut()}
-async function publicar(){let u=(await db.auth.getUser()).data.user,t=$("texto").value.trim();if(!t)return;if(u){await db.from("posts").insert({user_id:u.id,content:t});$("texto").value="";carregar()}}
-async function curtir(id){let u=(await db.auth.getUser()).data.user,r=await db.from("likes").select("*").eq("post_id",id).eq("user_id",u.id).maybeSingle();if(r.data)await db.from("likes").delete().match({post_id:id,user_id:u.id});else await db.from("likes").insert({post_id:id,user_id:u.id});carregar()}
-async function comentar(id){let u=(await db.auth.getUser()).data.user,t=prompt("Escreva seu comentário:");if(t?.trim())await db.from("comments").insert({post_id:id,user_id:u.id,content:t.trim()});carregar()}
-async function carregar(){let r=await db.from("posts").select("*,likes(user_id),comments(content)").order("created_at",{ascending:false});$("feed").innerHTML=(r.data||[]).map(p=>`<article class=post><b>👤 Usuário</b><p>${esc(p.content)}</p><button onclick="curtir('${p.id}')">♥ ${p.likes?.length||0}</button><button onclick="comentar('${p.id}')">💬 ${p.comments?.length||0}</button>${(p.comments||[]).map(c=>`<p class=muted>💬 ${esc(c.content)}</p>`).join("")}</article>`).join("")}
-async function iniciar(){let u=(await db.auth.getUser()).data.user;$("login").classList.toggle("hide",!!u);$("app").classList.toggle("hide",!u);if(u)carregar()}db.auth.onAuthStateChange(()=>iniciar());iniciar();
-</script></body></html>
+const db=supabase.createClient(
+"https://ruizrnydywnqyqjemona.supabase.co",
+"sb_publishable_81Hi9tnUO1-BRMOTY5AN-A_BDa16I5g
+"
+);
+
+const $=id=>document.getElementById(id);
+const escapar=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+async function entrar(){
+ const r=await db.auth.signInWithPassword({
+  email:$("email").value,password:$("pass").value
+ });
+ $("msg").textContent=r.error?r.error.message:"";
+ if(!r.error) iniciar();
+}
+
+async function cadastrar(){
+ const email=$("email").value, password=$("pass").value;
+ const nome=$("name").value.trim()||"usuário";
+ const r=await db.auth.signUp({email,password});
+ if(r.error){$("msg").textContent=r.error.message;return}
+ if(r.data.user) await db.from("profiles").insert({
+  id:r.data.user.id,username:nome
+ });
+ $("msg").textContent="Conta criada. Verifique seu e-mail.";
+}
+
+async function recuperar(){
+ const email=$("email").value.trim();
+ if(!email){$("msg").textContent="Digite seu e-mail primeiro.";return}
+ const r=await db.auth.resetPasswordForEmail(email,{
+  redirectTo:location.href
+ });
+ $("msg").textContent=r.error?r.error.message:"Confira seu e-mail para redefinir a senha.";
+}
+
+async function sair(){await db.auth.signOut();iniciar()}
+
+function abrir(id){
+ document.querySelectorAll(".tela").forEach(x=>x.classList.add("hide"));
+ $(id).classList.remove("hide");
+ if(id==="inicio")carregar();
+ if(id==="perfil")perfil();
+}
+
+async function publicar(){
+ const u=(await db.auth.getUser()).data.user;
+ const texto=$("texto").value.trim();
+ if(!texto)return;
+ await db.from("posts").insert({user_id:u.id,content:texto});
+ $("texto").value="";abrir("inicio");
+}
+
+async function curtir(id){
+ const u=(await db.auth.getUser()).data.user;
+ const r=await db.from("likes").select("*").match({post_id:id,user_id:u.id}).maybeSingle();
+ if(r.data)await db.from("likes").delete().match({post_id:id,user_id:u.id});
+ else await db.from("likes").insert({post_id:id,user_id:u.id});
+ carregar();
+}
+
+async function comentar(id){
+ const u=(await db.auth.getUser()).data.user;
+ const texto=prompt("Escreva seu comentário:");
+ if(texto&&texto.trim())await db.from("comments").insert({
+  post_id:id,user_id:u.id,content:texto.trim()
+ });
+ carregar();
+}
+
+async function carregar(){
+ const r=await db.from("posts").select("*,likes(user_id),comments(content)")
+ .order("created_at",{ascending:false});
+ $("feed").innerHTML=(r.data||[]).map(p=>`
+ <article class="post">
+ <b>👤 Usuário</b><p>${escapar(p.content)}</p>
+ <button onclick="curtir('${p.id}')">♥ ${p.likes?.length||0}</button>
+ <button onclick="comentar('${p.id}')">💬 ${p.comments?.length||0}</button>
+ ${(p.comments||[]).map(c=>`<p class="muted">💬 ${escapar(c.content)}</p>`).join("")}
+ </article>`).join("");
+}
+
+async function perfil(){
+ const u=(await db.auth.getUser()).data.user;
+ const r=await db.from("profiles").select("username,bio").eq("id",u.id).maybeSingle();
+ $("dadosPerfil").innerHTML=`<b>👤 ${escapar(r.data?.username||u.email)}</b>
+ <p>${escapar(r.data?.bio||"Ainda sem biografia.")}</p><p>${u.email}</p>`;
+}
+
+async function iniciar(){
+ const u=(await db.auth.getUser()).data.user;
+ $("login").classList.toggle("hide",!!u);
+ $("app").classList.toggle("hide",!u);
+ $("menu").classList.toggle("hide",!u);
+ if(u){abrir("inicio");carregar()}
+}
+
+db.auth.onAuthStateChange(()=>iniciar());
+iniciar();
+</script>
+</body>
+</html>
+
